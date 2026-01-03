@@ -1,0 +1,13 @@
+// Quick test to verify Stock Movements API works
+const testAPI = async () => {
+  try {
+    // First check database directly
+    const dbResponse = await fetch('http://localhost:5000/api/debug/db-check');
+    const dbData = await dbResponse.json();
+    console.log('DB Data:', dbData);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+};
+
+testAPI();

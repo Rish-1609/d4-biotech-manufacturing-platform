@@ -1,0 +1,1713 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+//datasource db {
+//  provider = "postgresql"
+//  url      = env("DATABASE_URL")
+//}
+
+datasource mysql {
+  provider = "mysql"
+  url      = env("MYSQL_DATABASE_URL")
+}
+
+model Customer {
+  customer_id        String   @id @default(uuid())
+  name               String
+  type               String               // B2B, B2C, SME, Enterprise
+  industry           String?
+  status             String   @default("ACTIVE") // ACTIVE, PROSPECT, BLOCKED
+  rating             Float?
+  credit_score       Int?
+  credit_limit       Float?
+  payment_terms      String?
+  payment_method     String?
+
+  // Contact & address
+  email              String?
+  phone              String?
+  website            String?
+  primary_contact    String?
+  address            String?
+  city               String?
+  state              String?
+  pincode            String?
+  country            String?
+
+  // Business details
+  gst_number         String?
+  pan_number         String?
+  registration_number String?
+
+  // Banking
+  bank_name          String?
+  account_number     String?
+  ifsc_code          String?
+
+  // Misc
+  acquisition_source String?
+  assigned_sales_rep String?
+  notes              String?
+
+  // Derived snapshot values (also recomputed via queries)
+  total_orders       Int      @default(0)
+  lifetime_value     Float    @default(0)
+
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  // Relations
+  pocs               CustomerPOC[]
+  documents          CustomerDocument[]
+  productionOrders   ProductionOrder[]
+  salesInvoices      SalesInvoice[]
+  invoices           Invoice[]
+}
+
+model CustomerPOC {
+  id           String   @id @default(uuid())
+  customer_id  String
+  name         String
+  email        String
+  phone        String
+  designation  String?
+
+  customer     Customer @relation(fields: [customer_id], references: [customer_id], onDelete: Cascade)
+}
+
+model CustomerDocument {
+  id           String   @id @default(uuid())
+  customer_id  String
+  doc_type     String  // CONTRACT | REGISTRATION
+  file_name    String?
+  file_url     String? // stored path
+  mime_type    String?
+  uploaded_at  DateTime @default(now())
+
+  customer     Customer @relation(fields: [customer_id], references: [customer_id], onDelete: Cascade)
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("guest") // Add role field with default 'guest'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Personal information
+  display_name            String?
+  first_name              String?
+  last_name               String?
+  phone                   String?
+  alt_phone               String?
+  dob                     DateTime?
+  gender                  String?
+  avatar_url              String?
+
+  // Professional information
+  job_title               String?
+  department              String?
+  employee_id             String?
+  manager_name            String?
+  office_location         String?
+  work_type               String?
+  start_date              DateTime?
+
+  // Contact information
+  address                 String?
+  city                    String?
+  state                   String?
+  postal_code             String?
+  country                 String?
+  emergency_contact_name  String?
+  emergency_contact_phone String?
+
+  // Preferences
+  language                String?  @default("English")
+  timezone                String?  @default("UTC")
+  theme                   String?  @default("Light")
+  date_format             String?  @default("MM/DD/YYYY")
+  time_format             String?  @default("12 Hour")
+  notif_email             Boolean? @default(true)
+  notif_sms               Boolean? @default(false)
+  notif_push              Boolean? @default(true)
+  notif_marketing         Boolean? @default(false)
+  work_start              String?  @default("09:00 AM")
+  work_end                String?  @default("05:00 PM")
+  work_days               String?  @default("Monday,Tuesday,Wednesday,Thursday,Friday")
+
+  // Security
+  two_factor_enabled      Boolean  @default(false)
+  account_status          String   @default("Active")
+}
+
+model Supplier {
+  supplier_id      String   @id @default(uuid())
+  supplier_name    String
+  category         String
+  rating           Float
+  on_time_delivery Int
+  quality_score    Int
+  total_orders     Int
+  total_value      Float
+  status           String
+  email            String?
+  phone            String?
+  address          String?
+  contact_person   String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+  gst_certificate  Bytes?
+  iso_certificate  Bytes?
+  lead_time        Float?   // <-- Added column
+  certifications   String?  // Comma-separated certifications like "ISO 9001,ISO 14001"
+
+  pocs             SupplierPOC[]
+  rawMaterials     SupplierRawMaterial[]
+
+  // Add this relation so Prisma finds the opposite side of QCMaterial.supplier_ref
+  qc_materials     QCMaterial[] @relation("QCMaterialToSupplier")
+
+  // Add these two lines for RFQ relations
+  rfqInvites       RFQSupplierInvite[] @relation("SupplierToRFQInvite")
+  rfqResponses     RFQResponse[]       @relation("SupplierToRFQResponse")
+  purchaseOrders   PurchaseOrder[]     @relation("SupplierToPurchaseOrder") // <-- Add this line
+}
+
+model SupplierPOC {
+  id           String   @id @default(uuid())
+  supplier_id  String
+  name         String
+  email        String
+  phone        String
+  designation  String
+
+  supplier     Supplier @relation(fields: [supplier_id], references: [supplier_id], onDelete: Cascade)
+  purchaseOrders PurchaseOrder[] @relation("SupplierPOCToPurchaseOrder") // <-- Add this line
+}
+
+model SupplierRawMaterial {
+  id              String      @id @default(uuid())
+  supplier_id     String
+  raw_material_id String
+
+  supplier        Supplier    @relation(fields: [supplier_id], references: [supplier_id], onDelete: Cascade)
+  rawMaterial     RawMaterial @relation("RawMaterialToSupplierRawMaterial", fields: [raw_material_id], references: [raw_material_id], onDelete: Cascade)
+}
+
+model RawMaterial {
+  raw_material_id String   @id @default(uuid())
+  item_id         String   @unique // SKU like RM0001, FG0001, SFG0001
+  name           String
+  category       String
+  type           String   // RM, FG, SFG
+  uom            String
+  moq            Int      // Minimum Order Quantity
+  specification  String?  // Text box
+  image          String?
+  // Add more fields as needed
+  stocks         Stock[]
+  movements      StockMovement[]
+  supplierLinks  SupplierRawMaterial[] @relation("RawMaterialToSupplierRawMaterial")
+  purchaseOrders PurchaseOrder[] @relation("RawMaterialToPurchaseOrder") // <-- FIXED: removed fields and references
+  bomItems       BOMItem[] // <-- Add this line for BOMItem relation
+}
+
+model Warehouse {
+  location_id String   @id @default(uuid())
+  name        String
+  capacity    Int
+  type        String
+  latitude    Float?
+  longitude   Float?
+  stocks      Stock[]
+  stockMovements StockMovement[]
+  equipment   Equipment[]
+}
+
+model Stock {
+  stock_id        String   @id @default(uuid())
+  raw_material_id String
+  location_id     String
+  batch_no        String
+  live_stock      Int
+  uom             String
+  expiry          DateTime?
+  minimum_level   Int
+  maximum_level   Int
+  image           String?
+  rate            Float
+  moq             Int      // Minimum Order Quantity
+  specification   String?  // Text box
+  lead_time       Float?   // Lead time for this stock batch
+
+  raw_material    RawMaterial @relation(fields: [raw_material_id], references: [raw_material_id])
+  warehouse       Warehouse   @relation(fields: [location_id], references: [location_id])
+}
+
+model StockMovement {
+  movement_id      String   @id @default(uuid())
+  timestamp        DateTime @default(now())
+  date_of_movement DateTime
+  month            Int
+  year             Int
+  raw_material_id  String
+  quantity         Int
+  live_stock       Int
+  punch_in_out     String   // IN | OUT | SCHEDULED
+  location_id      String
+  reference        String?
+  user             String?
+  from             String?   // <-- Added
+  to               String?   // <-- Added
+  image            String?   // <-- Added
+  time             String?   // <-- Added
+  quality_issue    String?   // Optional note; presence means sub-par delivery
+
+  raw_material     RawMaterial @relation(fields: [raw_material_id], references: [raw_material_id])
+  warehouse        Warehouse   @relation(fields: [location_id], references: [location_id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String   // e.g. 'warning', 'alert'
+  message   String
+  userEmail String?  // (optional) for user-specific notifications
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model RFQ {
+  rfq_id                  String   @id @default(uuid())
+  rfq_number              String   @unique
+  title                   String
+  status                  String   // Draft, Sent, Response received, Evaluated, CLOSED
+  rfq_date                DateTime
+  job_number              String
+  rfq_attachment          String?
+  rfq_submission_deadline DateTime
+  reminder_frequency      String?
+  expected_delivery_date  DateTime
+  delivery_address        String?
+  delivery_state          String?
+  delivery_country        String?
+  delivery_pincode        String?
+  rfq_remark              String?
+  rfq_contact_name        String?
+  rfq_contact_no          String?
+
+  invitedSuppliers        RFQSupplierInvite[]
+  responses               RFQResponse[]
+  details                 RFQDetail[]
+  approvals               RFQApproval[]
+  purchaseOrders          PurchaseOrder[] @relation("RFQToPurchaseOrder") // <-- Add this line
+}
+
+model RFQSupplierInvite {
+  id          String   @id @default(uuid())
+  rfq_id      String
+  supplier_id String
+  invitedAt   DateTime @default(now())
+
+  rfq         RFQ      @relation(fields: [rfq_id], references: [rfq_id], onDelete: Cascade)
+  supplier    Supplier @relation("SupplierToRFQInvite", fields: [supplier_id], references: [supplier_id], onDelete: Cascade)
+}
+
+model RFQResponse {
+  id              String   @id @default(uuid())
+  rfq_id          String
+  supplier_id     String
+  raw_material_id String
+  response        String? @mysql.Text 
+  respondedAt     DateTime?
+
+  rfq             RFQ      @relation(fields: [rfq_id], references: [rfq_id], onDelete: Cascade)
+  supplier        Supplier @relation("SupplierToRFQResponse", fields: [supplier_id], references: [supplier_id], onDelete: Cascade)
+
+  @@unique([rfq_id, raw_material_id, supplier_id])
+}
+
+model RFQDetail {
+  id                String   @id @default(uuid())
+  rfq_id            String
+  raw_material_id   String
+  supplier_id       String?
+  supplier_person_id String?
+  raw_material_name String
+  quantity          Int
+  price             Float
+  image             String?
+  buyer_note        String?
+
+  rfq               RFQ      @relation(fields: [rfq_id], references: [rfq_id], onDelete: Cascade)
+}
+
+model RFQApproval {
+  id      String   @id @default(uuid())
+  rfq_id  String
+  approval String
+
+  rfq     RFQ      @relation(fields: [rfq_id], references: [rfq_id], onDelete: Cascade)
+}
+
+model PurchaseOrder {
+  po_id              String   @id @default(uuid())
+  po_number          String   @unique
+  rfq_id             String
+  supplier_id        String
+  supplier_person_id String?
+  items              String? @mysql.Text  // <-- Changed from String? to String? @mysql.Text
+  total_amount       Float
+  delivery_date      DateTime
+  created_at         DateTime @default(now())
+  status             String   @default("PENDING")
+  
+  // Remove old individual item fields and add new consolidated fields
+  // qty_delivered      Int      @default(0) // Remove this for now since it's per-item
+  
+  raw_material_id    String? // <-- Add this field for relation (optional, since items are JSON)
+  rawMaterial        RawMaterial? @relation("RawMaterialToPurchaseOrder", fields: [raw_material_id], references: [raw_material_id])
+
+  rfq                RFQ           @relation("RFQToPurchaseOrder", fields: [rfq_id], references: [rfq_id], onDelete: Cascade)
+  supplier           Supplier      @relation("SupplierToPurchaseOrder", fields: [supplier_id], references: [supplier_id], onDelete: Cascade)
+  supplierPOC        SupplierPOC?  @relation("SupplierPOCToPurchaseOrder", fields: [supplier_person_id], references: [id], onDelete: SetNull)
+  
+  // Relation to invoices
+  invoices           Invoice[]
+}
+
+model Invoice {
+  invoice_id         String   @id @default(uuid())
+  invoice_number     String   @unique
+  po_id              String
+  amount             Float
+  gst_amount         Float    @default(0)
+  total_amount       Float
+  invoice_date       DateTime @default(now())
+  payment_status     String   @default("PENDING") // PENDING, APPROVED, PAID, OVERDUE
+  file_attachment    Bytes?
+  due_date           DateTime? // Add due date field
+  approved_by        String?   // Add approved by field
+  approved_at        DateTime? // Add approved at timestamp
+  paid_at            DateTime? // Add paid at timestamp
+  payment_reference  String?   // Add payment reference/transaction ID
+  notes              String?   // Optional notes shown in AP table
+  customer_id        String?   // Optional link to customer
+  
+  purchaseOrder      PurchaseOrder @relation(fields: [po_id], references: [po_id], onDelete: Cascade)
+  payments           Payment[]
+  customer           Customer? @relation(fields: [customer_id], references: [customer_id])
+}
+
+model FinishedGood {
+  finished_good_id String   @id @default(uuid())
+  product_name     String
+  version          String   @default("1.0")
+  status           String   @default("Active")
+  created_by       String
+  approved_by      String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  boms             BOM[]
+  production_orders ProductionOrder[]
+  jobs             Job[]
+  schedules        ProductionSchedule[]
+}
+
+model BOM {
+  bom_id           String   @id @default(uuid())
+  finished_good_id String
+  version          String   @default("1.0")
+  status           String   @default("Active")
+  created_by       String
+  approved_by      String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  finished_good    FinishedGood @relation(fields: [finished_good_id], references: [finished_good_id])
+  items            BOMItem[]
+  subAssemblies    BOMSubAssembly[]
+  subAssembliesOf  BOMSubAssembly[] @relation("SubAssemblyBOM") // <-- Add this line for BOMSubAssembly relation
+}
+
+model BOMItem {
+  bom_item_id            String   @id @default(uuid())
+  bom_id                 String
+  raw_material_id        String
+  raw_material_description String?
+  quantity               Float
+  uom                    String
+  unit_cost              Float?
+  scrap_percent          Float? @default(0)
+
+  bom                    BOM      @relation(fields: [bom_id], references: [bom_id])
+  raw_material           RawMaterial @relation(fields: [raw_material_id], references: [raw_material_id])
+}
+
+model BOMSubAssembly {
+  bom_subassembly_id     String   @id @default(uuid())
+  bom_id                 String
+  sub_bom_id             String
+  quantity_required      Float
+
+  bom                    BOM      @relation(fields: [bom_id], references: [bom_id])
+  sub_bom                BOM      @relation("SubAssemblyBOM", fields: [sub_bom_id], references: [bom_id])
+}
+
+model ProductionOrder {
+  order_id      String   @id @default(uuid())
+  order_number  String
+  sku_product   String   // Reference to BOM/FinishedGood
+  customer_name String
+  customer_id   String?
+  quantity      Int
+  priority      String   // LOW, MEDIUM, HIGH, URGENT
+  due_date      DateTime
+  status        String   @default("PLANNED") // PLANNED, IN_PROGRESS, COMPLETED, CANCELLED
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  created_by    String
+
+  // Relations
+  finished_good FinishedGood @relation(fields: [sku_product], references: [finished_good_id])
+  jobs          Job[]
+  customer      Customer?   @relation(fields: [customer_id], references: [customer_id])
+  qa_batches    QCBatch[] // Changed from QABatch to QCBatch
+}
+
+model Job {
+  job_id           String   @id @default(uuid())
+  job_number       String   @unique
+  production_order_id String
+  finished_good_id String
+  quantity         Int
+  status           String   @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  // Relations
+  production_order ProductionOrder @relation(fields: [production_order_id], references: [order_id], onDelete: Cascade)
+  finished_good    FinishedGood    @relation(fields: [finished_good_id], references: [finished_good_id])
+  schedules        ProductionSchedule[]
+}
+
+model Equipment {
+  equipment_id   String   @id @default(uuid())
+  equipment_name String
+  equipment_code String   @unique
+  type           String   // CNC MACHINE, PRESS, WELDING, etc.
+  status         String   @default("AVAILABLE") // AVAILABLE, RUNNING, MAINTENANCE, OFFLINE
+  manufacturer   String?
+  model          String?
+  location_id    String?
+  department     String?
+  capacity_per_hour   Float?
+  operating_cost_per_hour Float?
+  power_consumption_kw Float?
+  installation_date    DateTime?
+  warranty_expiry_date DateTime?
+  efficiency      Float? // percentage 0-100
+  image           String?
+  created_at     DateTime @default(now())
+
+  // Relations
+  location       Warehouse? @relation(fields: [location_id], references: [location_id])
+  schedules      ProductionSchedule[]
+  maintenances   EquipmentMaintenance[]
+}
+
+model EquipmentMaintenance {
+  maintenance_id   String   @id @default(uuid())
+  equipment_id     String
+  maintenance_type String   // Preventive, Corrective
+  category         String?  // Mechanical, Electrical, etc.
+  priority         String   // Low, Medium, High, Critical
+  scheduled_date   DateTime
+  assigned_to      String?
+  description      String
+  parts_cost       Float?   @default(0)
+  labor_cost       Float?   @default(0)
+  external_service_cost Float? @default(0)
+  status           String   @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED
+  created_at       DateTime @default(now())
+
+  equipment        Equipment @relation(fields: [equipment_id], references: [equipment_id], onDelete: Cascade)
+}
+
+model ProductionSchedule {
+  schedule_id              String   @id @default(uuid())
+  equipment_id             String
+  job_id                   String
+  finished_good_id         String
+  balanced_qty_to_process  Int
+  production_planned_qty   Int
+  scheduled_date           DateTime
+  time_from                String
+  time_to                  String
+  status                   String   @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED
+  created_at               DateTime @default(now())
+  equipment_ids            String?  // JSON array of multiple equipment IDs
+  operators                String?  // JSON array of assigned people
+
+  // Relations
+  equipment     Equipment    @relation(fields: [equipment_id], references: [equipment_id], onDelete: Cascade)
+  job           Job          @relation(fields: [job_id], references: [job_id], onDelete: Cascade)
+  finished_good FinishedGood @relation(fields: [finished_good_id], references: [finished_good_id])
+}
+
+// Lead and Opportunity Management Models
+model Lead {
+  lead_id          String   @id @default(uuid())
+  company_name     String
+  contact_person   String
+  email            String
+  phone            String?
+  title            String?
+  industry         String?
+  company_size     String? // SME, Enterprise, etc.
+  lead_source      String? // Website, Referral, etc.
+  interest_level   String? // Low, Medium, High, Very High
+  expected_budget_min Float? @default(0)
+  expected_budget_max Float?
+  status           String   @default("NEW") // NEW, QUALIFIED, PROPOSAL_SENT, NEGOTIATION, LOST
+  score            Int      @default(0) // 0-100
+  interest_timeline String? // THIS_QUARTER, NEXT_QUARTER, IMMEDIATE, UNCERTAIN, NEXT_YEAR
+  notes            String?
+  assigned_to      String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  // Relations
+  products         LeadProduct[]
+  activities       LeadActivity[]
+}
+
+model LeadProduct {
+  id              String   @id @default(uuid())
+  lead_id         String
+  product_id      String? // Reference to RawMaterial (SKU) or FinishedGood
+  product_name    String
+  product_type    String? // SKU, BOM, FINAL_PRODUCT
+  quantity        Int      @default(1)
+  unit_price      Float    @default(0)
+  discount_percent Float   @default(0)
+  total_amount    Float    @default(0)
+  created_at      DateTime @default(now())
+
+  // Relations
+  lead            Lead     @relation(fields: [lead_id], references: [lead_id], onDelete: Cascade)
+}
+
+model LeadActivity {
+  id              String   @id @default(uuid())
+  lead_id         String
+  activity_type   String   // EMAIL, CALL, MESSAGE, MEETING, NOTE
+  subject         String?
+  description     String?
+  contact_method  String? // email, phone, in-person
+  activity_date   DateTime @default(now())
+  created_by      String?
+  created_at      DateTime @default(now())
+
+  // Relations
+  lead            Lead     @relation(fields: [lead_id], references: [lead_id], onDelete: Cascade)
+}
+
+model Opportunity {
+  opportunity_id  String   @id @default(uuid())
+  lead_id         String? // Optional, can be created directly
+  company_name    String
+  contact_person  String
+  email           String
+  phone           String?
+  title           String?
+  industry        String?
+  company_size    String?
+  lead_source     String?
+  interest_level  String?
+  expected_budget_min Float? @default(0)
+  expected_budget_max Float?
+  status          String   @default("PROSPECTING") // PROSPECTING, QUALIFIED, PROPOSAL, NEGOTIATION, CLOSED_WON, CLOSED_LOST
+  probability     Int      @default(0) // 0-100
+  expected_close_date DateTime?
+  actual_close_date DateTime?
+  deal_value      Float    @default(0)
+  notes           String?
+  assigned_to     String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  products        OpportunityProduct[]
+  activities      OpportunityActivity[]
+}
+
+model OpportunityProduct {
+  id              String   @id @default(uuid())
+  opportunity_id  String
+  product_id      String?
+  product_name    String
+  product_type    String?
+  quantity        Int      @default(1)
+  unit_price      Float    @default(0)
+  discount_percent Float   @default(0)
+  total_amount    Float    @default(0)
+  created_at      DateTime @default(now())
+
+  // Relations
+  opportunity     Opportunity @relation(fields: [opportunity_id], references: [opportunity_id], onDelete: Cascade)
+}
+
+model OpportunityActivity {
+  id              String   @id @default(uuid())
+  opportunity_id  String
+  activity_type   String   // EMAIL, CALL, MESSAGE, MEETING, NOTE, PROPOSAL_SENT
+  subject         String?
+  description     String?
+  contact_method  String?
+  activity_date   DateTime @default(now())
+  created_by      String?
+  created_at      DateTime @default(now())
+
+  // Relations
+  opportunity     Opportunity @relation(fields: [opportunity_id], references: [opportunity_id], onDelete: Cascade)
+}
+
+// Generic number sequence tracker (e.g., order_number sequences)
+model NumberSequence {
+  key         String  @id
+  current     Int     @default(0)
+  prefix      String?
+  padLength   Int?
+  updated_at  DateTime @updatedAt
+}
+
+model QCInstruction {
+  instruction_id   String   @id @default(uuid())
+  sku_code         String
+  sku_name         String
+  instruction_title String
+  instruction_type String   // VISUAL, DIMENSIONAL, ELECTRICAL
+  instruction_description String?
+  acceptance_criteria String?
+  required_tools   String?
+  sample_size      String?
+  inspection_frequency String // 100%, SAMPLE, etc.
+  reference_standards String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @default(now())
+
+  // Relations
+  qc_checklists    QCChecklist[]
+  qc_results       QCResult[]
+}
+
+model QCChecklist {
+  checklist_id     String   @id @default(uuid())
+  sku_code         String
+  checklist_name   String
+  checklist_type   String   // FINAL, RECEIVING, IN_PROCESS
+  priority         String   // HIGH, MEDIUM, LOW
+  estimated_time   Int      // in minutes
+  checklist_description String?
+  applicable_stages String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @default(now())
+
+  // Relations
+  qc_instructions  QCInstruction[]
+  qc_batches       QCBatch[]
+}
+
+model QCBatch {
+  batch_id           String   @id @default(uuid())
+  batch_number       String   @unique
+  production_order_id String
+  product_name       String
+  batch_size         Int
+  manufacturing_date DateTime @default(now())
+  qa_manager         String?
+  overall_progress   Int      @default(0)
+  status             String   @default("UNDER_TESTING") // UNDER_TESTING, PASSED, FAILED, ON_HOLD
+  certificate_status String   @default("Pending") // Pending, Approved, Rejected
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  // Relations
+  production_order   ProductionOrder @relation(fields: [production_order_id], references: [order_id], onDelete: Cascade)
+  workflow_steps     QCWorkflowStep[] 
+  batch              Shipment[] @relation("BatchToShipment")
+  qc_results         QCResult[] 
+
+  // <-- Added fields to complete relation with QCChecklist
+  checklist_id       String? 
+  checklist          QCChecklist? @relation(fields: [checklist_id], references: [checklist_id])
+}
+
+model QCWorkflowStep {
+  step_id            String   @id @default(uuid())
+  batch_id           String
+  step_name          String
+  category           String
+  assigned_to        String?
+  assigned_team      String?
+  status             String   @default("PENDING") // PENDING, PASS, FAIL, RETEST, APPROVAL_REQUIRED
+  findings           String?  @mysql.Text
+  evidence           String?  // Comma-separated file paths
+  estimated_hours    Int      @default(1)
+  due_date           DateTime?
+  required_actions   String?  @mysql.Text
+  order_index        Int      @default(0)
+  is_custom          Boolean  @default(false) // true for user-added steps
+  approval_required  Boolean  @default(false)
+  reviewed_by        String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  // Relations
+  qa_batch           QCBatch @relation(fields: [batch_id], references: [batch_id], onDelete: Cascade)
+}
+
+model QCResult {
+  result_id        String   @id @default(uuid())
+  batch_id         String
+  instruction_id   String?
+  overall_result   String
+  inspector        String
+  tested_quantity  Int
+  passed_quantity  Int
+  test_results_details String?
+  defects_found    String?
+  corrective_actions String?
+  created_at       DateTime @default(now())
+
+  // Relations
+  qc_batch         QCBatch @relation(fields: [batch_id], references: [batch_id], onDelete: Cascade)
+  qc_instruction   QCInstruction? @relation(fields: [instruction_id], references: [instruction_id])
+}
+
+model LogisticsProvider {
+  provider_id   String   @id @default(uuid())
+  name          String
+  type          String
+  rating        Float
+  status        String
+  price_per_trip Float
+  contact_email String?
+  contact_phone String?
+  created_at    DateTime @default(now())
+  shipments     Shipment[]
+}
+
+model Payment {
+  payment_id   String   @id @default(uuid())
+  invoice_id   String
+  po_id        String?
+  supplier_id  String?
+  method       String   // RAZORPAY | STRIPE | BANK_TRANSFER | CHECK
+  provider     String?
+  amount       Float
+  currency     String   @default("INR")
+  status       String   @default("CREATED") // CREATED | SUCCESS | FAILED | PENDING_MANUAL
+  reference    String?
+  metadata     String?
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  invoice      Invoice  @relation(fields: [invoice_id], references: [invoice_id], onDelete: Cascade)
+}
+
+model SalesInvoice {
+  sales_invoice_id String   @id @default(uuid())
+  invoice_number   String   @unique
+  shipment_id      String   @unique
+  customer_name    String
+  customer_id      String?
+  product_name     String
+  sku_code         String
+  quantity         Int
+  unit_price       Float
+  total_amount     Float
+  status           String   @default("PENDING_EMAIL") // PENDING_EMAIL, EMAILED
+  invoice_date     DateTime @default(now())
+  due_date         DateTime?
+
+  shipment         Shipment @relation(fields: [shipment_id], references: [shipment_id], onDelete: Cascade)
+  customer         Customer? @relation(fields: [customer_id], references: [customer_id])
+}
+
+model Shipment {
+  shipment_id   String   @id @default(uuid())
+  shipment_number String @unique
+  batch_id      String
+  provider_id   String   // <-- This field should exist as a foreign key
+  customer_name String
+  product_name  String
+  sku_code      String
+  quantity      Int
+  priority      String
+  weight        Float?
+  size          String?
+  status        String
+  current_location String?
+  dispatched_at DateTime
+  delivered_at  DateTime?
+  ready_date    DateTime
+  estimated_delivery DateTime
+  created_at    DateTime @default(now())
+  updated_at    DateTime @default(now())
+
+  provider      LogisticsProvider @relation(fields: [provider_id], references: [provider_id])
+  batch         QCBatch @relation("BatchToShipment", fields: [batch_id], references: [batch_id])
+  tracking      ShipmentTracking[]
+  returns       Return[]
+  routes        Route[]
+  checklist     ShipmentChecklist?
+  salesInvoice  SalesInvoice?
+}
+
+model ShipmentTracking {
+  tracking_id   String   @id @default(uuid())
+  shipment_id   String
+  status        String   // ORDER_PLACED, PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED
+  location      String?
+  timestamp     DateTime @default(now())
+
+  shipment      Shipment @relation(fields: [shipment_id], references: [shipment_id])
+}
+
+model Return {
+  return_id     String   @id @default(uuid())
+  return_number String   @unique
+  shipment_id   String
+  customer_name String
+  product_name  String
+  reason        String
+  customer_notes String?
+  refund_amount Float
+  replacement_needed Boolean @default(false)
+  status        String
+  return_date   DateTime
+  created_at    DateTime @default(now())
+
+  shipment      Shipment @relation(fields: [shipment_id], references: [shipment_id])
+}
+
+model Route {
+  route_id      String   @id @default(uuid())
+  shipment_id   String
+  route_name    String
+  stops         String?  // JSON array of stops
+  status        String
+  created_at    DateTime @default(now())
+
+  shipment      Shipment @relation(fields: [shipment_id], references: [shipment_id])
+}
+
+// Shipment pre-dispatch checklist
+model ShipmentChecklist {
+  checklist_id        String   @id @default(uuid())
+  shipment_id         String   @unique
+  quality_check_complete Boolean @default(false)
+  packaging_complete  Boolean @default(false)
+  documentation_ready Boolean @default(false)
+  payment_received    Boolean @default(false)
+  customer_approval   Boolean @default(false)
+  updated_at          DateTime @updatedAt
+
+  shipment            Shipment @relation(fields: [shipment_id], references: [shipment_id], onDelete: Cascade)
+}
+
+// Payments for invoices (Accounts Payable)
+model PayrollGrade {
+  grade_id        String   @id @default(uuid())
+  grade_name      String   @unique // "Grade A", "Grade B", etc.
+  grade_level     Int      // 1, 2, 3, etc.
+  min_salary      Float
+  max_salary      Float
+  currency        String   @default("INR")
+  description     String?
+  benefits        String?  @mysql.Text // JSON string of benefits
+  created_by      String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  employees       Employee[] @relation("EmployeeGrade")
+  payroll_records PayrollRecord[]
+}
+
+model PayrollRecord {
+  payroll_id      String   @id @default(uuid())
+  employee_id     String
+  pay_period      String   // "2024-01", "2024-02" (YYYY-MM format)
+  pay_date        DateTime
+  
+  // Salary Components
+  basic_salary    Float
+  allowances      Float    @default(0) // HRA, Travel, etc.
+  overtime_pay    Float    @default(0)
+  bonus           Float    @default(0)
+  commission      Float    @default(0)
+  gross_salary    Float    // Sum of all earnings
+  
+  // Deductions
+  income_tax      Float    @default(0)
+  provident_fund  Float    @default(0)
+  professional_tax Float   @default(0)
+  insurance       Float    @default(0)
+  loan_deduction  Float    @default(0)
+  other_deductions Float   @default(0)
+  total_deductions Float   @default(0)
+  
+  // Net Calculation
+  net_salary      Float
+  
+  // Payment Details
+  status          String   @default("DRAFT") // DRAFT, APPROVED, PAID, CANCELLED
+  payment_method  String?  // BANK_TRANSFER, CASH, CHEQUE
+  payment_reference String? // Transaction ID
+  paid_date       DateTime?
+  
+  // Additional Info
+  working_days    Int?
+  actual_days     Int?
+  leave_days      Int?     @default(0)
+  overtime_hours  Float?   @default(0)
+  
+  grade_id        String?
+  notes           String?
+  processed_by    String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  employee        Employee @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+  grade           PayrollGrade? @relation(fields: [grade_id], references: [grade_id])
+
+  @@unique([employee_id, pay_period])
+}
+
+model Employee {
+  employee_id        String   @id @default(uuid())
+  employee_code      String   @unique
+  
+  // Basic Information
+  first_name         String
+  middle_name        String?
+  last_name          String
+  preferred_name     String?
+  date_of_birth      DateTime?
+  gender             String?
+  marital_status     String?
+  nationality        String?
+  
+  // Contact Information
+  email              String   @unique
+  phone              String?
+  alternate_phone    String?
+  emergency_contact_name String?
+  emergency_contact_phone String?
+  emergency_contact_relationship String?
+  
+  // Address Information
+  address            String?
+  city               String?
+  state              String?
+  postal_code        String?
+  country            String?
+  
+  // Employment Information
+  hire_date          DateTime
+  employee_type      String   // FULL_TIME, PART_TIME, CONTRACT, INTERN
+  employment_status  String   @default("ACTIVE") // ACTIVE, INACTIVE, TERMINATED, ON_LEAVE
+  job_title          String
+  department         String?
+  reporting_manager  String?
+  work_location      String?
+  employee_level     String?  // JUNIOR, SENIOR, MANAGER, DIRECTOR
+  
+  // Compensation Information
+  salary             Float?
+  currency           String   @default("INR")
+  pay_frequency      String?  // MONTHLY, WEEKLY, HOURLY
+  bank_account_number String?
+  bank_name          String?
+  ifsc_code          String?
+  pan_number         String?
+  
+  // Benefits & Leave
+  annual_leave_days  Int      @default(21)
+  sick_leave_days    Int      @default(12)
+  
+  // System Information
+  profile_picture    String?
+  notes              String?  @mysql.Text
+  created_by         String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @default(now())
+
+  // Add this relation field for EmployeeDocument
+  documents          EmployeeDocument[]
+
+  // Add this relation field
+  training_enrollments TrainingEnrollment[]
+
+  // Add payroll grade relation
+  payroll_grade_id String?
+  payroll_grade   PayrollGrade? @relation("EmployeeGrade", fields: [payroll_grade_id], references: [grade_id])
+  
+  // Add new relations
+  attendance_records AttendanceRecord[]
+  performance_reviews PerformanceReview[]
+  payroll_records    PayrollRecord[]
+}
+
+model EmployeeDocument {
+  id              String   @id @default(uuid())
+  employee_id     String
+  document_type   String   // RESUME, ID_PROOF, ADDRESS_PROOF, EDUCATION, CONTRACT
+  document_name   String
+  file_path       String?
+  file_size       Int?
+  mime_type       String?
+  uploaded_by     String?
+  uploaded_at     DateTime @default(now())
+
+  employee        Employee @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+}
+
+model TrainingProgram {
+  program_id      String   @id @default(uuid())
+  program_name    String
+  description     String?  @mysql.Text
+  category        String   // TECHNICAL, COMPLIANCE, SAFETY, etc.
+  duration_hours  Int?
+  instructor      String?
+  max_participants Int?    @default(25)
+  status          String   @default("ACTIVE") // ACTIVE, INACTIVE, DRAFT
+  created_by      String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  sessions        TrainingSession[]
+  documents       TrainingProgramDocument[]
+}
+
+model TrainingSession {
+  session_id      String   @id @default(uuid())
+  program_id      String
+  session_name    String
+  start_datetime  DateTime
+  end_datetime    DateTime
+  location        String?
+  instructor      String?
+  max_participants Int?    @default(25)
+  status          String   @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED
+  notes           String?  @mysql.Text
+  created_by      String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now())
+
+  // Relations
+  program         TrainingProgram @relation(fields: [program_id], references: [program_id], onDelete: Cascade)
+  enrollments     TrainingEnrollment[]
+}
+
+model TrainingEnrollment {
+  enrollment_id   String   @id @default(uuid())
+  session_id      String
+  employee_id     String
+  enrollment_date DateTime @default(now())
+  status          String   @default("ENROLLED") // ENROLLED, COMPLETED, ABSENT, CANCELLED
+  completion_date DateTime?
+  score           Int?     // 0-100
+  feedback        String?  @mysql.Text
+  certificate_issued Boolean @default(false)
+
+  // Relations
+  session         TrainingSession @relation(fields: [session_id], references: [session_id], onDelete: Cascade)
+  employee        Employee @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+
+  @@unique([session_id, employee_id])
+}
+
+model TrainingDocument {
+  document_id     String   @id @default(uuid())
+  title           String
+  description     String?  @mysql.Text
+  document_type   String   // PDF, VIDEO, PRESENTATION, MANUAL
+  file_path       String?
+  file_url        String?
+  file_size       Int?
+  mime_type       String?
+  version         String   @default("1.0")
+  status          String   @default("ACTIVE") // ACTIVE, ARCHIVED, DRAFT
+  created_by      String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now())
+
+  // Relations
+  program_documents TrainingProgramDocument[]
+}
+
+model TrainingProgramDocument {
+  id              String   @id @default(uuid())
+  program_id      String
+  document_id     String
+  is_mandatory    Boolean  @default(false)
+  order_index     Int?     @default(0)
+
+  // Relations
+  program         TrainingProgram @relation(fields: [program_id], references: [program_id], onDelete: Cascade)
+  document        TrainingDocument @relation(fields: [document_id], references: [document_id], onDelete: Cascade)
+
+  @@unique([program_id, document_id])
+}
+
+model AttendanceRecord {
+  attendance_id   String   @id @default(uuid())
+  employee_id     String
+  date            DateTime
+  check_in        DateTime?
+  check_out       DateTime?
+  total_hours     Float?
+  status          String   @default("PRESENT") // PRESENT, ABSENT, LATE, HALF_DAY
+  remarks         String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  employee        Employee @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+
+  @@unique([employee_id, date])
+}
+
+model PerformanceReview {
+  review_id       String   @id @default(uuid())
+  employee_id     String
+  review_period   String   // "Q1_2024", "H1_2024", "ANNUAL_2024"
+  review_type     String   // QUARTERLY, HALF_YEARLY, ANNUAL
+  review_date     DateTime
+  status          String   @default("DRAFT") // DRAFT, COMPLETED, OVERDUE
+  overall_rating  Float?
+  comments        String?  @mysql.Text
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now())
+
+  employee        Employee @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+}
+
+model SocialMediaAccount {
+  id                String   @id @default(cuid())
+  platform          String   // FACEBOOK, INSTAGRAM, TWITTER, LINKEDIN, YOUTUBE
+  platform_name     String
+  username          String
+  profile_url       String?
+  access_token      String?
+  refresh_token     String?
+  expires_at        DateTime?
+  account_id        String
+  profile_picture   String?
+  followers_count   Int      @default(0)
+  following_count   Int      @default(0)
+  posts_count       Int      @default(0)
+  engagement_rate   Float    @default(0)
+  is_connected      Boolean  @default(true)
+  last_sync_at      DateTime?
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+  
+  // Relations
+  campaigns         Campaign[]
+  content_posts     ContentPost[]
+  analytics         SocialAnalytics[]
+  
+  @@map("social_media_accounts")
+}
+
+model Campaign {
+  id                String   @id @default(cuid())
+  name              String
+  description       String?
+  campaign_type     String   // AWARENESS, ENGAGEMENT, CONVERSION, TRAFFIC
+  status            String   // DRAFT, SCHEDULED, ACTIVE, PAUSED, COMPLETED
+  start_date        DateTime
+  end_date          DateTime?
+  budget            Float    @default(0)
+  target_audience   Json?    // demographics, interests, etc
+  platforms         Json?    // array of platform names (was String[])
+  objective         String?
+  created_by        String?
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+  
+  // Relations
+  social_accounts   SocialMediaAccount[]
+  content_posts     ContentPost[]
+  analytics         CampaignAnalytics[]
+  
+  @@map("campaigns")
+}
+
+model ContentPost {
+  id                String   @id @default(cuid())
+  title             String?
+  content           String
+  media_urls        Json?    // array of image/video URLs (was String[])
+  hashtags          Json?    // array of hashtags (was String[])
+  status            String   // DRAFT, SCHEDULED, PUBLISHED, FAILED
+  post_type         String   // TEXT, IMAGE, VIDEO, CAROUSEL, STORY
+  scheduled_at      DateTime?
+  published_at      DateTime?
+  platform_post_id  String?  // ID from the social platform
+  
+  // Engagement metrics
+  likes_count       Int      @default(0)
+  comments_count    Int      @default(0)
+  shares_count      Int      @default(0)
+  clicks_count      Int      @default(0)
+  reach             Int      @default(0)
+  impressions       Int      @default(0)
+  
+  // Relations
+  social_account_id String
+  social_account    SocialMediaAccount @relation(fields: [social_account_id], references: [id], onDelete: Cascade)
+  campaign_id       String?
+  campaign          Campaign? @relation(fields: [campaign_id], references: [id])
+  
+  created_by        String?
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+  
+  @@map("content_posts")
+}
+
+model SocialAnalytics {
+  id                String   @id @default(cuid())
+  date              DateTime
+  platform          String
+  followers_count   Int      @default(0)
+  following_count   Int      @default(0)
+  posts_count       Int      @default(0)
+  engagement_rate   Float    @default(0)
+  reach             Int      @default(0)
+  impressions       Int      @default(0)
+  clicks            Int      @default(0)
+  shares            Int      @default(0)
+  likes             Int      @default(0)
+  comments          Int      @default(0)
+  
+  // Relations
+  social_account_id String
+  social_account    SocialMediaAccount @relation(fields: [social_account_id], references: [id], onDelete: Cascade)
+  
+  created_at        DateTime @default(now())
+  
+  @@unique([social_account_id, date, platform])
+  @@map("social_analytics")
+}
+
+model CampaignAnalytics {
+  id                String   @id @default(cuid())
+  date              DateTime
+  impressions       Int      @default(0)
+  clicks            Int      @default(0)
+  conversions       Int      @default(0)
+  spend             Float    @default(0)
+  ctr               Float    @default(0) // click-through rate
+  cpc               Float    @default(0) // cost per click
+  cpm               Float    @default(0) // cost per mille
+  
+  // Relations
+  campaign_id       String
+  campaign          Campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade)
+  
+  created_at        DateTime @default(now())
+  
+  @@unique([campaign_id, date])
+  @@map("campaign_analytics")
+}
+
+model CAPARecord {
+  capa_id                  String   @id @default(uuid())
+  capa_number              String   @unique
+  title                    String
+  category                 String   // Equipment, Human Error, Process, Material
+  priority                 String   // Low, Medium, High, Critical
+  severity                 String   // Low, Medium, High, Critical
+  assigned_to              String?
+  status                   String   @default("OPEN") // OPEN, IN_PROGRESS, UNDER_REVIEW, CLOSED, CANCELLED
+  target_close_date        DateTime?
+  estimated_cost_impact    Float?   @default(0)
+  
+  // Problem Description
+  problem_description      String?  @mysql.Text
+  
+  // Root Cause Analysis
+  root_cause_analysis      String?  @mysql.Text
+  
+  // Actions
+  corrective_actions       String?  @mysql.Text
+  preventive_actions       String?  @mysql.Text
+  
+  // Verification
+  effectiveness_check      String?  @mysql.Text
+  verification_date        DateTime?
+  
+  // Workflow tracking
+  current_step            String?   @default("Initial Investigation")
+  workflow_progress       Int       @default(0) // 0-100
+  
+  // Metadata
+  created_by              String
+  created_at              DateTime  @default(now())
+  updated_at              DateTime  @updatedAt
+  
+  // Relations
+  deviation_id            String?
+  deviation               DeviationReport? @relation(fields: [deviation_id], references: [deviation_id])
+  workflow_steps          CAPAWorkflowStep[]
+  
+  @@map("capa_records")
+}
+
+model DeviationReport {
+  deviation_id            String   @id @default(uuid())
+  deviation_number        String   @unique
+  title                   String
+  category                String   // Equipment, Human Error, Process, Material
+  priority                String   // Low, Medium, High, Critical
+  department              String?
+  detected_by             String
+  
+  // Details
+  detailed_description    String?  @mysql.Text
+  immediate_action_taken  String?  @mysql.Text
+  
+  // Status
+  status                  String   @default("INVESTIGATION") // INVESTIGATION, CAPA_REQUIRED, CAPA_INITIATED, CLOSED
+  investigation_status    String   @default("In Progress")
+  
+  // Dates
+  occurrence_date         DateTime @default(now())
+  reported_date           DateTime @default(now())
+  target_closure_date     DateTime?
+  
+  // Metadata
+  created_by              String
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+  
+  // Relations
+  capa_records            CAPARecord[]
+  
+  @@map("deviation_reports")
+}
+
+model CAPAWorkflowStep {
+  step_id                 String   @id @default(uuid())
+  capa_id                 String
+  step_name               String
+  category                String   // Initial Investigation, Root Cause Analysis, Corrective Actions, etc.
+  assigned_to             String?
+  assigned_team           String?
+  status                  String   @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
+  due_date                DateTime?
+  completion_date         DateTime?
+  comments                String?  @mysql.Text
+  evidence_files          String?  // Comma-separated file paths
+  order_index             Int      @default(0)
+  is_required             Boolean  @default(true)
+  
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+  
+  // Relations
+  capa_record             CAPARecord @relation(fields: [capa_id], references: [capa_id], onDelete: Cascade)
+  
+  @@map("capa_workflow_steps")
+}
+
+model RiskAssessment {
+  risk_id                 String   @id @default(uuid())
+  risk_number             String   @unique
+  title                   String
+  category                String   // Product Quality, Data Integrity, Supply Chain, Equipment, etc.
+  process                 String?
+  department              String?
+  probability             Int      // 1-5 scale
+  impact                  Int      // 1-5 scale
+  risk_score              Int      // probability * impact
+  risk_level              String   // Low (1-4), Medium (5-8), High (9-14), Critical (15-25)
+  description             String?  @mysql.Text
+  current_controls        String?  @mysql.Text
+  proposed_mitigations    String?  @mysql.Text
+  owner                   String?
+  department_affected     String?
+  business_impact         String?  @mysql.Text
+  review_date             DateTime?
+  status                  String   @default("OPEN") // OPEN, MITIGATED, ACCEPTED, TRANSFERRED, CLOSED
+  created_by              String
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+
+  // Relations
+  controls                RiskControl[]
+  mitigations             RiskMitigation[]
+  
+  @@map("risk_assessments")
+}
+
+model RiskControl {
+  control_id              String   @id @default(uuid())
+  risk_id                 String?
+  control_description     String
+  control_type            String   // Detective, Preventive, Corrective
+  frequency               String   // Daily, Weekly, Monthly, Quarterly, Annually
+  owner                   String?
+  effectiveness           String   // Low, Medium, High
+  last_performed          DateTime?
+  next_due                DateTime?
+  status                  String   @default("ACTIVE") // ACTIVE, INACTIVE, PENDING
+  created_by              String?
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+
+  // Relations
+  risk                    RiskAssessment? @relation(fields: [risk_id], references: [risk_id], onDelete: SetNull)
+  
+  @@map("risk_controls")
+}
+
+model RiskMitigation {
+  mitigation_id           String   @id @default(uuid())
+  risk_id                 String
+  mitigation_action       String
+  assigned_to             String?
+  target_date             DateTime?
+  completion_date         DateTime?
+  status                  String   @default("PLANNED") // PLANNED, IN_PROGRESS, COMPLETED, OVERDUE
+  progress_percentage     Int      @default(0)
+  notes                   String?  @mysql.Text
+  created_by              String?
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+
+  // Relations
+  risk                    RiskAssessment @relation(fields: [risk_id], references: [risk_id], onDelete: Cascade)
+  
+  @@map("risk_mitigations")
+}
+
+model QATask {
+  task_id             String   @id @default(uuid())
+  task_number         String   @unique
+  title               String
+  description         String?  @mysql.Text
+  category            String   // Equipment Qualification & Maintenance, Quality Control, etc.
+  priority            String   // Low, Medium, High, Critical
+  status              String   @default("NOT_STARTED") // NOT_STARTED, IN_PROGRESS, ON_HOLD, COMPLETED
+  assigned_to         String
+  assigned_employee   String?  // Employee name
+  department          String?
+  due_date            DateTime?
+  estimated_hours     Int?     @default(1)
+  progress_percentage Int      @default(0)
+  risk_level          String?  // Low, Medium, High, Critical
+
+  // New nullable field to store selected QC material id
+  material_id         String?
+
+  // Task checklist items (JSON array)
+  checklist_items     String?  @mysql.Text // JSON array of checklist items
+
+  created_by          String
+  created_at          DateTime @default(now())
+  updated_at          DateTime @default(now())
+
+  @@map("qa_tasks")
+}
+
+model QAAssignment {
+  assignment_id       String   @id @default(uuid())
+  employee_name       String
+  email               String
+  role                String   // QA Manager, QC Analyst Sr., Validation Specialist, etc.
+  department          String   // Quality Assurance, Quality Control, etc.
+  location            String?  // Mumbai - Main Lab, Mumbai - Analytical Lab, etc.
+  shift               String?  // Day Shift, Night Shift, etc.
+  experience_level    String?  // Junior, Senior, Expert
+  status              String   @default("AVAILABLE") // AVAILABLE, BUSY, UNAVAILABLE
+  workload_percentage Int      @default(0) // 0-100%
+  
+  // Current tasks count
+  active_tasks        Int      @default(0)
+  completed_tasks     Int      @default(0)
+  
+  // Skills and certifications (JSON arrays)
+  skills              String?  @mysql.Text // JSON array of skills
+  certifications      String?  @mysql.Text // JSON array of certifications
+  
+  // Next training due date
+  next_training_due   DateTime?
+  
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+  
+  @@map("qa_assignments")
+}
+
+model QCMaterial {
+  qc_material_id    String   @id @default(uuid())
+  material_name     String
+  material_code     String   @unique
+  material_type     String   // RAW_MATERIAL, PACKAGING_MATERIAL, FINAL_PRODUCT, ARTWORK, IN_PROCESS, QC_RECORDS
+  category          String?
+  grade             String?
+  supplier          String?
+  supplier_id       String?
+  initial_stock     Int?     @default(0)
+  current_stock     Int?     @default(0)
+  quality_score     Float?   @default(0)
+  reference_number  String?
+  batch_number      String?
+  storage_conditions String?
+  description       String?  @mysql.Text
+  image_url         String?
+  quality_status    String   @default("PENDING") // PENDING, APPROVED, FAILED, DRAFT
+  stock_score       String?  // For percentage display
+  job_id            String?  // For linking to production jobs
+  tested_by         String?
+  test_date         DateTime?
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  // Relations
+  supplier_ref      Supplier? @relation("QCMaterialToSupplier", fields: [supplier_id], references: [supplier_id])
+  qc_tests          QCMaterialTest[]
+  qc_protocols      QCProtocol[]
+
+  @@map("qc_materials")
+}
+
+model QCMaterialTest {
+  test_id             String   @id @default(uuid())
+  qc_material_id      String
+  test_name           String
+  test_type           String   // HPLC_ASSAY, RELATED_SUBSTANCES, PHYSICAL, CHEMICAL, MICROBIAL
+  acceptance_criteria String?  @mysql.Text
+  sample_value        String?
+  measured_value      Float?
+  remarks             String?  @mysql.Text
+  status              String   @default("PENDING") // PENDING, PASS, FAIL, DRAFT
+  tested_by           String?
+  test_date           DateTime @default(now())
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  // Relations
+  qc_material         QCMaterial @relation(fields: [qc_material_id], references: [qc_material_id], onDelete: Cascade)
+
+  @@map("qc_material_tests")
+}
+
+model QCProtocol {
+  protocol_id         String   @id @default(uuid())
+  material_type       String   // RAW_MATERIAL, PACKAGING_MATERIAL, FINAL_PRODUCT, ARTWORK
+  priority            String   // HIGH, MEDIUM, LOW
+  material_id         String
+  material_code       String?
+  protocol_name       String
+  qc_tests            String?  @mysql.Text // JSON array of test names
+  acceptance_criteria String?  @mysql.Text
+  sampling_plan       String?
+  test_frequency      String?
+  pharma_compliance   String?
+  ip_reference        String?
+  bp_reference        String?
+  gmp_guideline       String?
+  fda_guideline       String?
+  attachments         String?  @mysql.Text // JSON array of file paths
+  image_url           String?
+  created_by          String?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @default(now())
+
+  // Relations
+  qc_material         QCMaterial @relation(fields: [material_id], references: [qc_material_id], onDelete: Cascade)
+
+  @@map("qc_protocols")
+}
+
+model QCTestConfiguration {
+  test_config_id       String   @id @default(uuid())
+  test_name            String
+  test_code            String   @unique
+  category             String   // Chemical, Physical, Microbiological
+  test_method          String   // HPLC, USP, pH meter, etc.
+  expected_range       String?  // e.g., "95.0 - 105.0 %"
+  units                String?  // %, mg/mL, CFU/g, etc.
+  acceptance_criteria  String?  @mysql.Text
+  is_mandatory         Boolean  @default(false)
+  priority             String   @default("MEDIUM") // LOW, MEDIUM, HIGH
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  // Relations
+  material_assignments QCMaterialTestAssignment[]
+
+  @@map("qc_test_configurations")
+}
+
+model QCMaterialTestAssignment {
+  assignment_id        String   @id @default(uuid())
+  material_type        String   // RAW_MATERIAL, PACKAGING_MATERIAL, IN_PROCESS, FINAL_PRODUCT, ARTWORK
+  material_name        String
+  material_code        String
+  job_id               String?  // Job: JOB-24082701
+  test_config_id       String
+  is_assigned          Boolean  @default(true)
+  status               String   @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED, FAILED
+  assigned_date        DateTime @default(now())
+  completed_date       DateTime?
+  test_results         String? @mysql.Text // JSON of test results
+  qc_status            String   @default("QC-PENDING") // QC-PENDING, QC-PASSED, QC-FAILED
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  // Relations
+  test_configuration   QCTestConfiguration @relation(fields: [test_config_id], references: [test_config_id], onDelete: Cascade)
+
+  // <-- add opposite relation for QCMaterialTestResult
+  results              QCMaterialTestResult[]
+
+  @@map("qc_material_test_assignments")
+}
+
+// --- new model to store individual test results for an assignment ---
+model QCMaterialTestResult {
+  result_id       String   @id @default(uuid())
+  assignment_id   String
+  test_config_id  String?
+  measured_value  Float?
+  sample_value    String?
+  remarks         String?  @mysql.Text
+  status          String   // PASS, FAIL, DRAFT
+  tested_by       String?
+  test_date       DateTime @default(now())
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  assignment      QCMaterialTestAssignment @relation(fields: [assignment_id], references: [assignment_id], onDelete: Cascade)
+
+  @@map("qc_material_test_results")
+}

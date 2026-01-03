@@ -1,0 +1,68 @@
+{
+  "name": "d4-supplier-management-server",
+  "version": "1.0.0",
+  "description": "Backend API for D4 Agentic Workspace Supplier Management System",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "build": "echo 'No build step required for Node.js'",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "node src/seedMaster.js",
+    "db:seed:legacy": "node src/seed.js",
+    "db:seed:all": "node src/seedAllDataV2.js",
+    "db:studio": "prisma studio",
+    "db:reset": "prisma migrate reset",
+    "db:setup": "npm run db:generate && npm run db:migrate && npm run db:seed",
+    "test": "echo 'Tests not implemented yet'",
+    "lint": "echo 'Linting not configured yet'"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "@prisma/client": "^5.7.1",
+    "axios": "^1.12.2",
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.5.1",
+    "express-validator": "^7.0.1",
+    "handlebars": "^4.7.8",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.1",
+    "node-fetch": "^3.3.2",
+    "nodemailer": "^7.0.5",
+    "puppeteer": "^21.11.0",
+    "twilio": "^5.9.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^7.0.1",
+    "nodemon": "^3.0.2",
+    "prisma": "^5.7.1"
+  },
+  "keywords": [
+    "supplier-management",
+    "express",
+    "prisma",
+    "neondb",
+    "api",
+    "d4-workspace"
+  ],
+  "author": "D4 Workspace Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/d4-supplier-management.git",
+    "directory": "server"
+  }
+}
