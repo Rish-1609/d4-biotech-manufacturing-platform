@@ -5,6 +5,18 @@ const { PrismaClient } = pkg;
 const prisma = new PrismaClient();
 
 export const authenticateToken = async (req, res, next) => {
+  // Check for system token first (for internal tool communication)
+  const systemToken = req.headers['x-system-token'];
+  if (systemToken === process.env.SYSTEM_TOKEN) {
+    req.user = {
+      id: 'system',
+      email: 'system@internal',
+      name: 'System',
+      role: 'admin'
+    };
+    return next();
+  }
+
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
@@ -34,6 +46,18 @@ export const authenticateToken = async (req, res, next) => {
 };
 
 export const optionalAuth = async (req, res, next) => {
+  // Check for system token first
+  const systemToken = req.headers['x-system-token'];
+  if (systemToken === process.env.SYSTEM_TOKEN) {
+    req.user = {
+      id: 'system',
+      email: 'system@internal',
+      name: 'System',
+      role: 'admin'
+    };
+    return next();
+  }
+
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 

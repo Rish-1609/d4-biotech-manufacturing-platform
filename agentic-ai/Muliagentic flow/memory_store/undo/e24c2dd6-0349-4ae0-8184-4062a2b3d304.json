@@ -1,0 +1,16 @@
+[
+  {
+    "task_id": "e24c2dd6-0349-4ae0-8184-4062a2b3d304",
+    "action_type": "agent_screen",
+    "details": {
+      "instruction": "Navigate to the customers page and open the Add Customer modal to create a new customer",
+      "agent": "screen"
+    },
+    "reversible": true,
+    "undo_info": {
+      "previous_route": "/dashboard"
+    },
+    "timestamp": "2026-02-18T10:56:49.241679",
+    "undone": false
+  }
+]

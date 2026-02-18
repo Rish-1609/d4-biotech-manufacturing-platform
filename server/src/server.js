@@ -49,6 +49,7 @@ import sopManagementRoutes from './routes/sopManagement.js';
 import qualityMetricsRoutes from './routes/quality-metrics.js';
 import manufacturingFinanceRoutes from './routes/manufacturingFinance.js';
 import inventoryRoutes from './routes/inventory.js';
+import d4DataRoutes from './routes/d4-data.js';
 
 dotenv.config();
 
@@ -163,6 +164,9 @@ app.use('/api/quality-metrics', qualityMetricsRoutes);
 
 // Mount CAPA management routes at dedicated endpoint
 app.use('/api/capa-management', capaManagementRoutes);
+
+// D4 Agent generic data table access (system token auth)
+app.use('/api/d4-data', d4DataRoutes);
 
 // Expose QA routes also at top-level /api so UI can call endpoints like /api/sop, /api/training, /api/batch-release, /api/activities
 app.use('/api', qaManagementRoutes);

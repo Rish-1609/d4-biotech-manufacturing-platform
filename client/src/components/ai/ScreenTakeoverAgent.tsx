@@ -138,6 +138,9 @@ const ScreenTakeoverAgent: React.FC = () => {
       case 'navigate_dashboard':
         await navigateToDashboard();
         break;
+      case 'add_rfq':
+        await addRfqFlow();
+        break;
       default:
         return "I'm not sure how to help with that. Try asking me to:\n• Add a new supplier/customer\n• Delete a supplier/customer\n• View/Edit a customer\n• Navigate to suppliers/customers page\n• Go to inventory\n• Open dashboard";
     }
@@ -874,6 +877,128 @@ const ScreenTakeoverAgent: React.FC = () => {
     } finally {
       setLoading(false);
       setPendingAction(null);
+    }
+  };
+
+  // --- NAVIGATION FLOWS ---
+  const navigateToInventory = async () => {
+    setLoading(true);
+    try {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '🚀 Navigating to inventory page...',
+        timestamp: new Date()
+      }]);
+      
+      await sleep(1000);
+      navigate('/dashboard/inventory');
+      
+      await sleep(1500);
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '✅ Successfully navigated to the inventory page!',
+        timestamp: new Date()
+      }]);
+    } catch (error) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '❌ Failed to navigate to inventory page. Please try again.',
+        timestamp: new Date()
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const navigateToDashboard = async () => {
+    setLoading(true);
+    try {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '🚀 Navigating to dashboard...',
+        timestamp: new Date()
+      }]);
+      
+      await sleep(1000);
+      navigate('/dashboard');
+      
+      await sleep(1500);
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '✅ Successfully navigated to the dashboard!',
+        timestamp: new Date()
+      }]);
+    } catch (error) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '❌ Failed to navigate to dashboard. Please try again.',
+        timestamp: new Date()
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addRfqFlow = async () => {
+    setLoading(true);
+    try {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '🚀 Navigating to RFQ page and opening Create RFQ form...',
+        timestamp: new Date()
+      }]);
+      
+      navigate('/dashboard/inventory/rfq');
+      await sleep(2000);
+      
+      const addBtn = Array.from(document.querySelectorAll('button'))
+        .find(btn => {
+          const text = btn.textContent?.toLowerCase() || '';
+          return text.includes('create rfq') || text.includes('add rfq') || text.includes('new rfq') || text.includes('create');
+        });
+      
+      if (addBtn) {
+        setMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender: 'agent',
+          text: '✅ Found Create RFQ button! Clicking to open form...',
+          timestamp: new Date()
+        }]);
+        
+        await sleep(500);
+        (addBtn as HTMLButtonElement).click();
+        
+        await sleep(1500);
+        setMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender: 'agent',
+          text: '✅ RFQ creation form is now open! You can fill in the details.',
+          timestamp: new Date()
+        }]);
+      } else {
+        setMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender: 'agent',
+          text: '⚠️ Could not find Create RFQ button. The RFQ page is open — please look for the create option.',
+          timestamp: new Date()
+        }]);
+      }
+    } catch (error) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: 'agent',
+        text: '❌ Failed to open RFQ form. Please try again.',
+        timestamp: new Date()
+      }]);
+    } finally {
+      setLoading(false);
     }
   };
 

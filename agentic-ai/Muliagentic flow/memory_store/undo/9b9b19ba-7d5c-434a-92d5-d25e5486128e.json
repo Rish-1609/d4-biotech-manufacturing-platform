@@ -1,0 +1,14 @@
+[
+  {
+    "task_id": "9b9b19ba-7d5c-434a-92d5-d25e5486128e",
+    "action_type": "agent_calendar",
+    "details": {
+      "instruction": "Create a calendar event for tomorrow at 8:00 AM lasting 30 minutes",
+      "agent": "calendar"
+    },
+    "reversible": false,
+    "undo_info": {},
+    "timestamp": "2026-02-18T10:57:31.346032",
+    "undone": false
+  }
+]

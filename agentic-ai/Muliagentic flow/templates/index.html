@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Data Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-chat: #1a2332;
+            --bg-input: #0f172a;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 300px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-header h5 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-header small {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .sidebar-section {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-section h6 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .agent-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 3px 2px;
+            background: rgba(59,130,246,0.15);
+            color: #93c5fd;
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+
+        .dataset-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .dataset-card:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        .dataset-card .ds-name { font-weight: 600; }
+        .dataset-card .ds-meta { color: var(--text-secondary); font-size: 11px; margin-top: 2px; }
+
+        #datasetList { max-height: 200px; overflow-y: auto; }
+
+        .quick-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .quick-action-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-size: 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-action-btn:hover {
+            background: rgba(59,130,246,0.15);
+            border-color: var(--accent);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 12px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+        }
+
+        .sidebar-footer button {
+            flex: 1;
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .sidebar-footer button:hover {
+            background: rgba(255,255,255,0.06);
+            color: var(--text-primary);
+        }
+
+        /* ── Main Chat Area ── */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-secondary);
+        }
+
+        .chat-header h4 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .model-select {
+            margin-left: auto;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+
+        /* ── Chat Messages ── */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            max-width: 90%;
+        }
+
+        .msg-bubble {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .message.user .msg-bubble {
+            background: var(--accent);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .msg-bubble {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-bubble h3 { font-size: 16px; margin: 12px 0 6px 0; }
+        .msg-bubble h4 { font-size: 14px; margin: 10px 0 4px 0; }
+        .msg-bubble p { margin-bottom: 8px; }
+        .msg-bubble ul, .msg-bubble ol { padding-left: 20px; margin-bottom: 8px; }
+        .msg-bubble pre {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+            margin: 8px 0;
+        }
+        .msg-bubble code {
+            background: rgba(0,0,0,0.2);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+        .msg-bubble pre code { background: none; padding: 0; }
+        .msg-bubble table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+        .msg-bubble th, .msg-bubble td { padding: 6px 10px; border: 1px solid var(--border); text-align: left; }
+        .msg-bubble th { background: rgba(255,255,255,0.06); }
+        .msg-bubble img { max-width: 100%; border-radius: 8px; margin: 8px 0; }
+        .msg-bubble hr { border-color: var(--border); margin: 16px 0; }
+        .msg-bubble strong { color: #93c5fd; }
+
+        .msg-sender {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ── Agent Step Cards (inside assistant messages) ── */
+        .step-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .step-card.step-start {
+            border-left: 3px solid var(--accent);
+        }
+
+        .step-card.step-tool-call {
+            border-left: 3px solid var(--warning);
+        }
+
+        .step-card.step-tool-result {
+            border-left: 3px solid #8b5cf6;
+        }
+
+        .step-card.step-done {
+            border-left: 3px solid var(--success);
+        }
+
+        .step-card.step-error {
+            border-left: 3px solid var(--danger);
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .step-badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Pipeline Progress Bar ── */
+        .pipeline-bar {
+            display: flex;
+            gap: 4px;
+            padding: 10px 0;
+            flex-wrap: wrap;
+        }
+
+        .pipe-step {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            background: rgba(255,255,255,0.06);
+            color: var(--text-secondary);
+            transition: all 0.3s;
+        }
+
+        .pipe-step.active {
+            background: rgba(59,130,246,0.2);
+            color: #93c5fd;
+            border: 1px solid rgba(59,130,246,0.4);
+        }
+
+        .pipe-step.done {
+            background: rgba(34,197,94,0.15);
+            color: #86efac;
+            border: 1px solid rgba(34,197,94,0.3);
+        }
+
+        .pipe-step.error {
+            background: rgba(239,68,68,0.15);
+            color: #fca5a5;
+        }
+
+        .pipe-arrow {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        /* ── Input Area ── */
+        .chat-input-area {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper textarea {
+            flex: 1;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            min-height: 48px;
+            max-height: 120px;
+            line-height: 1.5;
+            font-family: inherit;
+        }
+
+        .input-wrapper textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .input-wrapper textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover { background: var(--accent-hover); }
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .upload-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .upload-btn:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .typing-indicator.visible { display: flex; }
+
+        .typing-dots span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            animation: blink 1.4s infinite both;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes blink {
+            0%, 80%, 100% { opacity: 0.3; }
+            40% { opacity: 1; }
+        }
+
+        /* ── Welcome Screen ── */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .welcome-screen h2 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .welcome-screen p {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            max-width: 500px;
+        }
+
+        .welcome-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            max-width: 750px;
+            width: 100%;
+        }
+
+        .welcome-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .welcome-card:hover {
+            border-color: var(--accent);
+            background: rgba(59,130,246,0.05);
+        }
+
+        .welcome-card .wc-icon {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .welcome-card .wc-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .welcome-card .wc-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .welcome-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h5><i class="bi bi-diagram-3"></i> Data Platform</h5>
+                <small>Multi-Agent System</small>
+            </div>
+
+            <div class="sidebar-section">
+                <h6>Agents</h6>
+                <div>
+                    <span class="agent-badge"><i class="bi bi-cpu"></i> Planning</span>
+                    <span class="agent-badge"><i class="bi bi-download"></i> Ingestion</span>
+                    <span class="agent-badge"><i class="bi bi-bar-chart"></i> Analysis</span>
+                    <span class="agent-badge"><i class="bi bi-clipboard-check"></i> Profiling</span>
+                    <span class="agent-badge"><i class="bi bi-graph-up"></i> Visualization</span>
+                    <span class="agent-badge"><i class="bi bi-arrows-angle-expand"></i> Mapping</span>
+                    <span class="agent-badge"><i class="bi bi-arrow-left-right"></i> Reconciliation</span>
+                    <span class="agent-badge"><i class="bi bi-envelope"></i> Email</span>
+                    <span class="agent-badge"><i class="bi bi-calendar-event"></i> Calendar</span>
+                    <span class="agent-badge"><i class="bi bi-file-earmark-pdf"></i> Document</span>
+                    <span class="agent-badge"><i class="bi bi-graph-up-arrow"></i> Forecasting</span>
+                    <span class="agent-badge"><i class="bi bi-globe"></i> Web Scraper</span>
+                    <span class="agent-badge"><i class="bi bi-snow"></i> Snowflake</span>
+                    <span class="agent-badge"><i class="bi bi-bricks"></i> Databricks</span>
+                    <span class="agent-badge"><i class="bi bi-bar-chart-steps"></i> Tableau</span>
+                    <span class="agent-badge"><i class="bi bi-lightning"></i> Power BI</span>
+                    <span class="agent-badge"><i class="bi bi-check2-all"></i> Reflection</span>
+                    <span class="agent-badge"><i class="bi bi-file-earmark-richtext"></i> Reporting</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h6>Loaded Datasets</h6>
+                <div id="datasetList">
+                    <div class="text-secondary" style="font-size:12px;">No datasets loaded</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section" style="flex:1; overflow-y:auto;">
+                <h6>Quick Actions</h6>
+                <div class="quick-actions">
+                    <button class="quick-action-btn" onclick="sendQuick('Load all sample datasets and tell me what is available')">
+                        <i class="bi bi-folder-plus"></i> Load Sample Data
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Analyze the sales_data dataset - provide key statistics and insights')">
+                        <i class="bi bi-bar-chart-line"></i> Analyze Sales Data
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Run a full data quality profile on sales_data')">
+                        <i class="bi bi-clipboard-data"></i> Profile Data Quality
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Create a visualization showing sales by product and region from sales_data')">
+                        <i class="bi bi-graph-up-arrow"></i> Visualize Sales
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Map attributes between sales_data and customer_data datasets')">
+                        <i class="bi bi-arrows-angle-expand"></i> Map Datasets
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Reconcile sales_data with inventory_data on the product column')">
+                        <i class="bi bi-arrow-repeat"></i> Reconcile Data
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Read my inbox and summarize recent emails')">
+                        <i class="bi bi-envelope-open"></i> Read Inbox
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Show my calendar events for this week and find free slots')">
+                        <i class="bi bi-calendar-week"></i> Check Calendar
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('List available documents and read any uploaded PDF')">
+                        <i class="bi bi-file-earmark-pdf"></i> Read PDF
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Forecast future sales trends from sales_data using all methods')">
+                        <i class="bi bi-graph-up-arrow"></i> Forecast Sales
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Scrape https://en.wikipedia.org/wiki/Data_analysis and summarize the content')">
+                        <i class="bi bi-globe"></i> Scrape Web Page
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('List databases and tables in my Snowflake warehouse')">
+                        <i class="bi bi-snow"></i> Browse Snowflake
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('List catalogs and tables in my Databricks lakehouse')">
+                        <i class="bi bi-bricks"></i> Browse Databricks
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('List workbooks and views in Tableau')">
+                        <i class="bi bi-bar-chart-steps"></i> Browse Tableau
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('List my Power BI workspaces and datasets')">
+                        <i class="bi bi-lightning"></i> Browse Power BI
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Analyze sales_data and validate the output quality with reflection')">
+                        <i class="bi bi-check2-all"></i> Reflect & Validate
+                    </button>
+                    <button class="quick-action-btn" onclick="sendQuick('Create a professional Word report of the sales_data analysis with charts, tables, and executive summary')">
+                        <i class="bi bi-file-earmark-richtext"></i> Generate Report
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button onclick="uploadFile()"><i class="bi bi-upload"></i> Upload</button>
+                <button onclick="resetAll()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="main-area">
+            <div class="chat-header">
+                <i class="bi bi-chat-dots" style="font-size:18px; color:var(--accent)"></i>
+                <h4>Chat</h4>
+                <select class="model-select" id="modelSelect">
+                    <option value="gpt-4.1-mini" selected>gpt-4.1-mini</option>
+                    <option value="gpt-4.1">gpt-4.1</option>
+                    <option value="gpt-4o-mini">gpt-4o-mini</option>
+                    <option value="gpt-4o">gpt-4o</option>
+                </select>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <!-- Welcome screen -->
+                <div class="welcome-screen" id="welcomeScreen">
+                    <h2>Multi-Agent Data Platform</h2>
+                    <p>Ask me to load, analyze, profile, visualize, map, or reconcile your data. Send emails, manage your calendar, read PDFs, forecast trends, or scrape the web. The planning agent will automatically route your request to the right specialists.</p>
+                    <div class="welcome-grid">
+                        <div class="welcome-card" onclick="sendQuick('Load all sample datasets (sales, customer, inventory) and describe what is in each one')">
+                            <div class="wc-icon"><i class="bi bi-database-add"></i></div>
+                            <div class="wc-title">Load & Explore</div>
+                            <div class="wc-desc">Ingest sample datasets and explore their structure</div>
+                        </div>
+                        <div class="welcome-card" onclick="sendQuick('Load sales_data.csv and run a full data quality profile on it')">
+                            <div class="wc-icon"><i class="bi bi-shield-check"></i></div>
+                            <div class="wc-title">Quality Profile</div>
+                            <div class="wc-desc">Check completeness, duplicates, and conformity</div>
+                        </div>
+                        <div class="welcome-card" onclick="sendQuick('Load sales_data.csv, analyze it, and create a visualization of total sales by product')">
+                            <div class="wc-icon"><i class="bi bi-graph-up"></i></div>
+                            <div class="wc-title">Analyze & Visualize</div>
+                            <div class="wc-desc">Get insights and charts from your data</div>
+                        </div>
+                        <div class="welcome-card" onclick="sendQuick('Load sales_data.csv and customer_data.xlsx, then map and reconcile them')">
+                            <div class="wc-icon"><i class="bi bi-arrow-left-right"></i></div>
+                            <div class="wc-title">Map & Reconcile</div>
+                            <div class="wc-desc">Match attributes and find discrepancies across datasets</div>
+                        </div>
+                        <div class="welcome-card" onclick="sendQuick('Read my inbox and give me a summary of recent emails')">
+                            <div class="wc-icon"><i class="bi bi-envelope"></i></div>
+                            <div class="wc-title">Email Inbox</div>
+                            <div class="wc-desc">Read, search, and send emails via Gmail</div>
+                        </div>
+                        <div class="welcome-card" onclick="sendQuick('Forecast future sales trends from sales_data using all forecasting methods')">
+                            <div class="wc-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                            <div class="wc-title">Forecast Trends</div>
+                            <div class="wc-desc">Predict future values with statistical forecasting</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dots"><span></span><span></span><span></span></div>
+                    <span id="typingText">Agents are working...</span>
+                </div>
+                <div class="input-wrapper">
+                    <button class="upload-btn" onclick="uploadFile()" title="Upload data file">
+                        <i class="bi bi-paperclip"></i>
+                    </button>
+                    <textarea id="messageInput" placeholder="Ask me anything — analyze data, send emails, read PDFs, forecast trends, scrape the web..." rows="1" onkeydown="handleKeyDown(event)"></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        <i class="bi bi-send"></i>
+                    </button>
+                </div>
+                <input type="file" id="fileInput" style="display:none" accept=".csv,.xlsx,.xls,.json,.parquet,.docx,.pdf,.txt,.md" onchange="handleFileUpload(event)">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── State ──
+        let currentTaskId = null;
+        let pollInterval = null;
+        let renderedStepCount = 0;
+        let isProcessing = false;
+
+        const AGENT_ICONS = {
+            planning: 'bi-cpu',
+            ingestion: 'bi-download',
+            analysis: 'bi-bar-chart',
+            profiling: 'bi-clipboard-check',
+            visualization: 'bi-graph-up',
+            mapping: 'bi-arrows-angle-expand',
+            reconciliation: 'bi-arrow-left-right',
+            email: 'bi-envelope',
+            calendar: 'bi-calendar-event',
+            document: 'bi-file-earmark-pdf',
+            forecasting: 'bi-graph-up-arrow',
+            web: 'bi-globe',
+            snowflake: 'bi-snow',
+            databricks: 'bi-bricks',
+            tableau: 'bi-bar-chart-steps',
+            powerbi: 'bi-lightning',
+            reflection: 'bi-check2-all',
+            reporting: 'bi-file-earmark-richtext',
+            direct_response: 'bi-chat-dots',
+        };
+
+        const AGENT_COLORS = {
+            planning: '#3b82f6',
+            ingestion: '#8b5cf6',
+            analysis: '#f59e0b',
+            profiling: '#22c55e',
+            visualization: '#ec4899',
+            mapping: '#06b6d4',
+            reconciliation: '#f97316',
+            email: '#ef4444',
+            calendar: '#14b8a6',
+            document: '#a855f7',
+            forecasting: '#eab308',
+            web: '#0ea5e9',
+            snowflake: '#29b5e8',
+            databricks: '#ff3621',
+            tableau: '#e97627',
+            powerbi: '#f2c811',
+            reflection: '#10b981',
+            reporting: '#6366f1',
+            direct_response: '#6b7280',
+        };
+
+        // ── Send Message ──
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const msg = input.value.trim();
+            if (!msg || isProcessing) return;
+
+            // Hide welcome screen
+            const welcome = document.getElementById('welcomeScreen');
+            if (welcome) welcome.style.display = 'none';
+
+            // Add user message
+            addMessage('user', msg);
+            input.value = '';
+            input.style.height = 'auto';
+
+            isProcessing = true;
+            document.getElementById('sendBtn').disabled = true;
+            showTyping('Planning agent is analyzing your request...');
+
+            try {
+                const model = document.getElementById('modelSelect').value;
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, model: model }),
+                });
+                const data = await res.json();
+                currentTaskId = data.task_id;
+                renderedStepCount = 0;
+                seenAgents.clear();
+
+                // Create assistant message container
+                addAssistantContainer();
+
+                // Start polling
+                pollInterval = setInterval(pollStatus, 1500);
+            } catch (err) {
+                hideTyping();
+                addMessage('assistant', 'Error: Could not reach the server. Is it running?');
+                isProcessing = false;
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        function sendQuick(text) {
+            document.getElementById('messageInput').value = text;
+            sendMessage();
+        }
+
+        // ── Polling ──
+        async function pollStatus() {
+            if (!currentTaskId) return;
+
+            try {
+                const res = await fetch(`/api/chat/status/${currentTaskId}`);
+                const data = await res.json();
+
+                // Render new steps
+                if (data.steps && data.steps.length > renderedStepCount) {
+                    for (let i = renderedStepCount; i < data.steps.length; i++) {
+                        renderStep(data.steps[i]);
+                    }
+                    renderedStepCount = data.steps.length;
+                    scrollToBottom();
+                }
+
+                // Update typing text based on latest step
+                if (data.steps && data.steps.length > 0) {
+                    const last = data.steps[data.steps.length - 1];
+                    const agentName = last.agent ? last.agent.charAt(0).toUpperCase() + last.agent.slice(1) : 'Agent';
+                    if (last.type === 'tool_call') {
+                        showTyping(`${agentName} agent is calling ${last.tool}...`);
+                    } else if (last.type === 'start') {
+                        showTyping(`${agentName} agent is working...`);
+                    }
+                }
+
+                if (data.status === 'done') {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+
+                    // Render final response
+                    if (data.result && data.result.final_response) {
+                        renderFinalResponse(data.result.final_response);
+                    }
+
+                    hideTyping();
+                    isProcessing = false;
+                    document.getElementById('sendBtn').disabled = false;
+                    refreshDatasets();
+                    scrollToBottom();
+
+                } else if (data.status === 'error') {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                    hideTyping();
+
+                    const errMsg = data.result?.error || 'An unknown error occurred.';
+                    renderStepCard('error', 'Error', errMsg, 'bi-exclamation-triangle', '#ef4444');
+
+                    isProcessing = false;
+                    document.getElementById('sendBtn').disabled = false;
+                }
+            } catch (err) {
+                // Network error, keep polling
+            }
+        }
+
+        // ── Rendering ──
+        function addMessage(role, content) {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+
+            if (role === 'user') {
+                div.innerHTML = `
+                    <div class="msg-sender"><i class="bi bi-person-circle"></i> You</div>
+                    <div class="msg-bubble">${escapeHtml(content)}</div>
+                `;
+            }
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function addAssistantContainer() {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = 'message assistant';
+            div.id = `response-${currentTaskId}`;
+            div.innerHTML = `
+                <div class="msg-sender"><i class="bi bi-robot"></i> Assistant</div>
+                <div class="msg-bubble" id="bubble-${currentTaskId}">
+                    <div id="pipeline-${currentTaskId}" class="pipeline-bar"></div>
+                    <div id="steps-${currentTaskId}"></div>
+                    <div id="final-${currentTaskId}"></div>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function renderStep(step) {
+            const stepsDiv = document.getElementById(`steps-${currentTaskId}`);
+            if (!stepsDiv) return;
+
+            const agent = step.agent || 'unknown';
+            const type = step.type || 'info';
+            const icon = AGENT_ICONS[agent] || 'bi-gear';
+            const color = AGENT_COLORS[agent] || '#6b7280';
+
+            // Update pipeline bar
+            updatePipeline(agent, type);
+
+            if (type === 'start') {
+                const card = document.createElement('div');
+                card.className = 'step-card step-start';
+                card.innerHTML = `
+                    <div class="step-header">
+                        <i class="bi ${icon}" style="color:${color}"></i>
+                        <span>${capitalize(agent)} Agent</span>
+                        <span class="step-badge" style="background:${color}22; color:${color}">starting</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary)">${escapeHtml(step.detail || '')}</div>
+                `;
+                stepsDiv.appendChild(card);
+            }
+            else if (type === 'tool_call') {
+                const card = document.createElement('div');
+                card.className = 'step-card step-tool-call';
+                let argsStr = '';
+                try {
+                    const args = JSON.parse(step.args || '{}');
+                    argsStr = Object.entries(args).map(([k,v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(', ');
+                } catch(e) { argsStr = step.args || ''; }
+                card.innerHTML = `
+                    <div class="step-header">
+                        <i class="bi bi-wrench" style="color:var(--warning)"></i>
+                        <span>Tool Call: <code>${escapeHtml(step.tool || '')}</code></span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary)">${escapeHtml(argsStr)}</div>
+                `;
+                stepsDiv.appendChild(card);
+            }
+            else if (type === 'tool_result') {
+                const card = document.createElement('div');
+                card.className = 'step-card step-tool-result';
+                let resultPreview = '';
+                try {
+                    const r = JSON.parse(step.result || '{}');
+                    if (r.status) resultPreview += `Status: ${r.status}`;
+                    if (r.dataset_name) resultPreview += ` | Dataset: ${r.dataset_name}`;
+                    if (r.rows !== undefined) resultPreview += ` | ${r.rows} rows`;
+                    if (r.overall_quality_score !== undefined) resultPreview += ` | Quality: ${r.overall_quality_score}%`;
+                    if (r.reconciliation_score_pct !== undefined) resultPreview += ` | Recon: ${r.reconciliation_score_pct}%`;
+                    if (r.web_path) resultPreview += ` | <img src="${r.web_path}" style="max-width:300px;border-radius:6px;margin-top:6px;display:block;">`;
+                    if (!resultPreview) resultPreview = step.result?.substring(0, 200) || '';
+                } catch(e) {
+                    resultPreview = (step.result || '').substring(0, 200);
+                }
+                card.innerHTML = `
+                    <div class="step-header">
+                        <i class="bi bi-check2-circle" style="color:#8b5cf6"></i>
+                        <span>Result: ${escapeHtml(step.tool || '')}</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary)">${resultPreview}</div>
+                `;
+                stepsDiv.appendChild(card);
+
+                // Show chart image if present
+                if (step.chart_path) {
+                    const imgDiv = document.createElement('div');
+                    imgDiv.style.margin = '8px 0';
+                    imgDiv.innerHTML = `<img src="${step.chart_path}" style="max-width:100%;border-radius:8px;">`;
+                    stepsDiv.appendChild(imgDiv);
+                }
+            }
+            else if (type === 'done') {
+                const card = document.createElement('div');
+                card.className = 'step-card step-done';
+                const preview = (step.detail || '').substring(0, 150);
+                card.innerHTML = `
+                    <div class="step-header">
+                        <i class="bi ${icon}" style="color:${color}"></i>
+                        <span>${capitalize(agent)} Agent</span>
+                        <span class="step-badge" style="background:rgba(34,197,94,0.15); color:#22c55e">done</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary)">${escapeHtml(preview)}${step.detail?.length > 150 ? '...' : ''}</div>
+                `;
+                stepsDiv.appendChild(card);
+            }
+            else if (type === 'error') {
+                const card = document.createElement('div');
+                card.className = 'step-card step-error';
+                card.innerHTML = `
+                    <div class="step-header">
+                        <i class="bi bi-exclamation-triangle" style="color:var(--danger)"></i>
+                        <span>${capitalize(agent)} Agent Error</span>
+                    </div>
+                    <div style="font-size:12px; color:#fca5a5">${escapeHtml(step.detail || '')}</div>
+                `;
+                stepsDiv.appendChild(card);
+            }
+        }
+
+        function renderFinalResponse(response) {
+            const finalDiv = document.getElementById(`final-${currentTaskId}`);
+            if (!finalDiv) return;
+
+            const rendered = marked.parse(response || '');
+            finalDiv.innerHTML = `<hr style="border-color:var(--border); margin:16px 0;">${rendered}`;
+        }
+
+        // ── Pipeline Progress Bar ──
+        const seenAgents = new Set();
+
+        function updatePipeline(agent, type) {
+            const pipeDiv = document.getElementById(`pipeline-${currentTaskId}`);
+            if (!pipeDiv || agent === 'direct_response') return;
+
+            seenAgents.add(agent);
+
+            // Rebuild pipeline bar
+            let html = '';
+            const agents = Array.from(seenAgents);
+            agents.forEach((a, idx) => {
+                const icon = AGENT_ICONS[a] || 'bi-gear';
+                const isActive = (a === agent && type !== 'done');
+                const isDone = (a === agent && type === 'done') || (agents.indexOf(agent) > idx);
+                const isError = (a === agent && type === 'error');
+                let cls = '';
+                if (isError) cls = 'error';
+                else if (isDone) cls = 'done';
+                else if (isActive) cls = 'active';
+
+                if (idx > 0) html += '<span class="pipe-arrow"><i class="bi bi-chevron-right"></i></span>';
+                html += `<span class="pipe-step ${cls}"><i class="bi ${icon}"></i> ${capitalize(a)}</span>`;
+            });
+            pipeDiv.innerHTML = html;
+        }
+
+        function renderStepCard(type, title, detail, icon, color) {
+            const stepsDiv = document.getElementById(`steps-${currentTaskId}`);
+            if (!stepsDiv) return;
+            const card = document.createElement('div');
+            card.className = `step-card step-${type}`;
+            card.innerHTML = `
+                <div class="step-header">
+                    <i class="bi ${icon}" style="color:${color}"></i>
+                    <span>${title}</span>
+                </div>
+                <div style="font-size:12px;">${escapeHtml(detail)}</div>
+            `;
+            stepsDiv.appendChild(card);
+        }
+
+        // ── Sidebar ──
+        async function refreshDatasets() {
+            try {
+                const res = await fetch('/api/datasets');
+                const data = await res.json();
+                const list = document.getElementById('datasetList');
+                if (!data.datasets || data.datasets.length === 0) {
+                    list.innerHTML = '<div class="text-secondary" style="font-size:12px;">No datasets loaded</div>';
+                    return;
+                }
+                list.innerHTML = data.datasets.map(ds => `
+                    <div class="dataset-card" onclick="sendQuick('Describe the ${ds.name} dataset')">
+                        <div class="ds-name"><i class="bi bi-table"></i> ${ds.name}</div>
+                        <div class="ds-meta">${ds.rows} rows, ${ds.columns.length} columns &middot; ${ds.source?.split(':')[0] || 'unknown'}</div>
+                    </div>
+                `).join('');
+            } catch(e) { /* ignore */ }
+        }
+
+        // ── File Upload ──
+        function uploadFile() {
+            document.getElementById('fileInput').click();
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.status === 'uploaded') {
+                    sendQuick(`Load the uploaded file ${file.name} and describe its contents`);
+                }
+            } catch(e) {
+                alert('Upload failed. Is the server running?');
+            }
+
+            event.target.value = '';
+        }
+
+        async function resetAll() {
+            if (!confirm('Reset all data and clear conversation?')) return;
+            try {
+                await fetch('/api/reset', { method: 'POST' });
+                document.getElementById('chatMessages').innerHTML = `
+                    <div class="welcome-screen" id="welcomeScreen">
+                        <h2>Multi-Agent Data Platform</h2>
+                        <p>Ask me to load, analyze, profile, visualize, map, or reconcile your data.</p>
+                    </div>
+                `;
+                refreshDatasets();
+            } catch(e) { /* ignore */ }
+        }
+
+        // ── Helpers ──
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function capitalize(str) {
+            if (!str) return '';
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        function showTyping(text) {
+            const el = document.getElementById('typingIndicator');
+            document.getElementById('typingText').textContent = text || 'Agents are working...';
+            el.classList.add('visible');
+        }
+
+        function hideTyping() {
+            document.getElementById('typingIndicator').classList.remove('visible');
+        }
+
+        function scrollToBottom() {
+            const el = document.getElementById('chatMessages');
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Auto-resize textarea
+        document.getElementById('messageInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // Load datasets on page load
+        refreshDatasets();
+    </script>
+</body>
+</html>

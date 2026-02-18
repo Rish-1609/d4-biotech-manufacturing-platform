@@ -55,6 +55,7 @@ import CAPAManagementPage from './pages/qa/CAPAManagementPage';
 import QAAssignmentTrackerPage from './pages/qa/QAAssignmentTrackerPage';
 import MaterialsAndQCManagement from './pages/dashboard/qc/MaterialsAndQCManagement';
 import QCSetupInstructions from './pages/dashboard/qc/QCSetupInstructions';
+import AITracker from './pages/ai/AITracker';
 
 
 function App() {
@@ -322,6 +323,13 @@ function App() {
               <Route path="financials/reporting" element={
                 <ProtectedRoute>
                   <GLReporting />
+                </ProtectedRoute>
+              } />
+
+              {/* AI Tracker */}
+              <Route path="ai-tracker" element={
+                <ProtectedRoute>
+                  <AITracker />
                 </ProtectedRoute>
               } />
               

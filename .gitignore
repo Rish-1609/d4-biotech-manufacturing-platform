@@ -44,7 +44,17 @@ coverage/
 
 # Uploads and temps
 server/uploads/
+agentic-ai/**/uploads/
 *.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+*.egg
+.ipynb_checkpoints/
 
 # Prisma
 prisma/.env

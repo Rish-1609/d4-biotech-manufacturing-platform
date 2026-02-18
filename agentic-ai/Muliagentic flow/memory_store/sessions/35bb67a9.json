@@ -1,0 +1,14 @@
+{
+  "id": "35bb67a9",
+  "title": "Create a supplier",
+  "messages": [
+    {
+      "id": "50a80840",
+      "role": "user",
+      "content": "Create a supplier",
+      "timestamp": "2026-02-18T12:07:50.556556"
+    }
+  ],
+  "created_at": "2026-02-18T12:07:50.535777",
+  "updated_at": "2026-02-18T12:07:50.556576"
+}

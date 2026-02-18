@@ -1,0 +1,14 @@
+[
+  {
+    "task_id": "9c0e15be-7377-4572-8e71-1eb8f414a30e",
+    "action_type": "agent_email",
+    "details": {
+      "instruction": "Send an email to rushabh1609rs@gmail.com with subject 'Hellow World' and body 'This is a test email.'",
+      "agent": "email"
+    },
+    "reversible": false,
+    "undo_info": {},
+    "timestamp": "2026-02-18T10:56:03.491394",
+    "undone": false
+  }
+]

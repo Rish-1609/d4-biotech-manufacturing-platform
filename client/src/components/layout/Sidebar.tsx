@@ -19,6 +19,7 @@ import {
   Database,
   PackageOpen,
   Wrench,
+  Activity,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import d4Logo from '../../assets/d4-logo.png';
@@ -389,6 +390,12 @@ const Sidebar: React.FC = () => {
       //   ],
       // }
     ] : []),
+    {
+      id: 'ai-tracker',
+      label: 'AI Tracker',
+      icon: Activity,
+      path: '/dashboard/ai-tracker',
+    },
   ];
 
   const isActive = (path: string) => location.pathname === path;

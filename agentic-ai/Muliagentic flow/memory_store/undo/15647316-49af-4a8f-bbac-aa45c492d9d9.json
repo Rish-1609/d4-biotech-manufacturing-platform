@@ -1,0 +1,14 @@
+[
+  {
+    "task_id": "15647316-49af-4a8f-bbac-aa45c492d9d9",
+    "action_type": "agent_calendar",
+    "details": {
+      "instruction": "Create a calendar event titled 'D4' at location 'Boston' tomorrow at 8:00 AM for 30 minutes and invite rushabh1609rs@gmail.com as an attendee",
+      "agent": "calendar"
+    },
+    "reversible": false,
+    "undo_info": {},
+    "timestamp": "2026-02-18T10:57:58.294806",
+    "undone": false
+  }
+]
